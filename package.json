@@ -1,0 +1,13 @@
+{
+  "name": "personal-vacation-optimizer",
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=24.1.0"
+  },
+  "scripts": {
+    "build": "echo \"The build step is not required when using JavaScript!\" && exit 0"
+  },
+  "dependencies": {
+    "terraform": "^1.23.0"
+  }
+}

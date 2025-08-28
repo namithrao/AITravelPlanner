@@ -1,0 +1,32 @@
+{
+  "name": "vacation-optimizer-agent-authorizer",
+  "type": "module",
+  "version": "1.0.0",
+  "author": "Personal Vacation Optimizer Team",
+  "license": "MIT",
+  "description": "API Gateway authorizer for Personal Vacation Optimizer AI agent",
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2",
+    "jwks-rsa": "^3.2.0",
+    "promisify": "^0.0.3"
+  },
+  "keywords": [
+    "vacation",
+    "authorizer",
+    "api-gateway",
+    "jwt",
+    "firebase",
+    "security"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vacation-optimizer/personal-vacation-optimizer.git"
+  },
+  "scripts": {
+    "test": "echo \"Tests not yet implemented\" && exit 0",
+    "lint": "echo \"Linting not yet configured\" && exit 0"
+  },
+  "engines": {
+    "node": ">=24.1.0"
+  }
+}

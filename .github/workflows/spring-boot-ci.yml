@@ -1,0 +1,238 @@
+name: Spring Boot CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'spring-services/vacation-preferences/**'
+      - '.github/workflows/spring-boot-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'spring-services/vacation-preferences/**'
+
+env:
+  SERVICE_PATH: spring-services/vacation-preferences
+  REGISTRY: ghcr.io
+  IMAGE_NAME: vacation-preferences
+
+jobs:
+  test:
+    name: Test Spring Boot Service
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: vacation_optimizer_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '19'
+        distribution: 'temurin'
+
+    - name: Cache Gradle packages
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+        restore-keys: |
+          ${{ runner.os }}-gradle-
+
+    - name: Make gradlew executable
+      run: chmod +x ${{ env.SERVICE_PATH }}/gradlew
+
+    - name: Run tests
+      run: |
+        cd ${{ env.SERVICE_PATH }}
+        ./gradlew test --parallel
+      env:
+        SPRING_PROFILES_ACTIVE: test
+        SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/vacation_optimizer_test
+        SPRING_DATASOURCE_USERNAME: test_user
+        SPRING_DATASOURCE_PASSWORD: test_password
+
+    - name: Run integration tests
+      run: |
+        cd ${{ env.SERVICE_PATH }}
+        ./gradlew integrationTest --parallel
+      env:
+        SPRING_PROFILES_ACTIVE: test
+
+    - name: Generate test report
+      uses: dorny/test-reporter@v1
+      if: success() || failure()
+      with:
+        name: Spring Boot Tests
+        path: ${{ env.SERVICE_PATH }}/build/test-results/test/*.xml
+        reporter: java-junit
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: |
+          ${{ env.SERVICE_PATH }}/build/test-results/
+          ${{ env.SERVICE_PATH }}/build/reports/
+
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '19'
+        distribution: 'temurin'
+
+    - name: Cache Gradle packages
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+    - name: Make gradlew executable
+      run: chmod +x ${{ env.SERVICE_PATH }}/gradlew
+
+    - name: Run OWASP Dependency Check
+      run: |
+        cd ${{ env.SERVICE_PATH }}
+        ./gradlew dependencyCheckAnalyze
+
+    - name: Upload dependency check results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: dependency-check-report
+        path: ${{ env.SERVICE_PATH }}/build/reports/
+
+  build:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-latest
+    needs: [test, security-scan]
+    if: github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '19'
+        distribution: 'temurin'
+
+    - name: Cache Gradle packages
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+    - name: Make gradlew executable
+      run: chmod +x ${{ env.SERVICE_PATH }}/gradlew
+
+    - name: Build application
+      run: |
+        cd ${{ env.SERVICE_PATH }}
+        ./gradlew build -x test
+
+    - name: Log in to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ github.repository }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix=sha-
+          type=raw,value=latest,enable={{is_default_branch}}
+
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: ${{ env.SERVICE_PATH }}
+        file: ${{ env.SERVICE_PATH }}/Dockerfile
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+
+  deploy-staging:
+    name: Deploy to Render (Staging)
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+
+    steps:
+    - name: Deploy to Render Staging
+      run: |
+        curl -X POST "${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}" \
+          -H "Content-Type: application/json" \
+          -d '{"branch": "develop"}'
+
+  deploy-production:
+    name: Deploy to Render (Production)
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    environment: production
+
+    steps:
+    - name: Deploy to Render Production
+      run: |
+        curl -X POST "${{ secrets.RENDER_PRODUCTION_DEPLOY_HOOK }}" \
+          -H "Content-Type: application/json" \
+          -d '{"branch": "main"}'
+
+    - name: Health Check
+      run: |
+        sleep 60  # Wait for deployment
+        curl -f https://vacation-preferences.onrender.com/actuator/health || exit 1
+
+    - name: Notify deployment success
+      if: success()
+      run: |
+        echo "🚀 Spring Boot service deployed successfully to production!"
+
+    - name: Notify deployment failure
+      if: failure()
+      run: |
+        echo "❌ Spring Boot service deployment failed!"
+        exit 1

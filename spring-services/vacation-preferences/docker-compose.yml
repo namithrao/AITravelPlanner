@@ -1,0 +1,61 @@
+# Docker Compose for local development of Personal Vacation Optimizer
+version: '3.8'
+
+services:
+  vacation-preferences:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=local
+      - FIREBASE_PROJECT_ID=aitravelagent-5211d
+    depends_on:
+      - postgres-dev
+    networks:
+      - vacation-network
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "--quiet", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  postgres-dev:
+    image: postgres:14-alpine
+    environment:
+      POSTGRES_DB: vacation_optimizer
+      POSTGRES_USER: vacation_user
+      POSTGRES_PASSWORD: vacation_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - vacation-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vacation_user -d vacation_optimizer"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for caching (optional)
+  redis-dev:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - vacation-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+
+networks:
+  vacation-network:
+    driver: bridge

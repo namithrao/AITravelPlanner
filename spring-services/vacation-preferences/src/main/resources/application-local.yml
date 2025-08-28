@@ -1,0 +1,69 @@
+# Local Development Configuration
+spring:
+  datasource:
+    url: jdbc:h2:mem:vacation_optimizer;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
+  
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  
+  flyway:
+    enabled: false  # Disable for H2 in-memory database
+
+# Enhanced logging for development
+logging:
+  level:
+    com.vacationoptimizer: DEBUG
+    org.springframework.web: INFO
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.cache: DEBUG
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%5p) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
+
+# Development-friendly configurations
+vacation-optimizer:
+  optimization:
+    algorithms:
+      cache-duration: PT5M  # 5 minutes for faster development iteration
+  security:
+    cors:
+      allowed-origins:
+        - "*"  # Allow all origins in development
+
+# Actuator security
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"  # Expose all endpoints in development
+  endpoint:
+    health:
+      show-details: always
+
+# Firebase configuration for local development
+firebase:
+  project-id: ${FIREBASE_PROJECT_ID}
+  service-account-key: ${FIREBASE_SERVICE_ACCOUNT_KEY}
+  
+# Development server configuration  
+server:
+  error:
+    include-stacktrace: always
+    include-message: always

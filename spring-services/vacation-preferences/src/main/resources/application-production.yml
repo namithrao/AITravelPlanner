@@ -1,0 +1,103 @@
+# Production Configuration for Render
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5  # Small pool for free tier
+      minimum-idle: 1
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+  
+  flyway:
+    enabled: true
+    validate-on-migrate: true
+    clean-disabled: true
+
+# Production logging
+logging:
+  level:
+    com.vacationoptimizer: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+    root: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n"
+
+# Production security
+vacation-optimizer:
+  optimization:
+    algorithms:
+      cache-duration: PT1H  # 1 hour caching in production
+  security:
+    cors:
+      allowed-origins:
+        - https://*.onrender.com
+        - https://aitravelagent-5211d.web.app
+        - https://aitravelagent-5211d.firebaseapp.com
+
+# Actuator security for production
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+  security:
+    enabled: true
+
+# Production server configuration
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+  error:
+    include-stacktrace: never
+    include-message: on_param
+  servlet:
+    session:
+      timeout: PT30M
+
+# Firebase configuration for production
+firebase:
+  project-id: ${FIREBASE_PROJECT_ID}
+  service-account-key: ${FIREBASE_SERVICE_ACCOUNT_KEY}
+
+# Cache configuration for production
+spring:
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterAccess=1h
+
+# Resilience4j production settings
+resilience4j:
+  circuitbreaker:
+    instances:
+      preference-service:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 60s
+  ratelimiter:
+    instances:
+      api:
+        limit-for-period: 1000  # Higher limit for production
+        limit-refresh-period: 1s

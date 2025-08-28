@@ -1,0 +1,16 @@
+{
+  "name": "Personal Vacation Optimizer",
+  "short_name": "VacationAgent",
+  "description": "AI-powered vacation planning assistant",
+  "start_url": "/chat",
+  "display": "standalone",
+  "theme_color": "#2196F3",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/static/icon-192.png", 
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

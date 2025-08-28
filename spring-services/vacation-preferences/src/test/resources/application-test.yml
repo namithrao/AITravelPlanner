@@ -1,0 +1,51 @@
+spring:
+  datasource:
+    url: postgresql://travel_planner_postgresdb_user:bOhK2GNxf3Jx8mkZwMMMSu78Xrc6hmAp@dpg-d2o8ovumcj7s73baash0-a.oregon-postgres.render.com/travel_planner_postgresdb
+    username: travel_planner_postgresdb_user
+    password: bOhK2GNxf3Jx8mkZwMMMSu78Xrc6hmAp
+    driver-class-name: org.postgresql.Driver
+  
+  # Disable H2 and Flyway auto-configuration for testing
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.h2.H2ConsoleAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+  
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: create-drop # Recreates schema for each test run
+    show-sql: true
+  
+  flyway:
+    enabled: false # Use JPA ddl-auto instead for testing
+
+  security:
+    enabled: false
+
+logging:
+  level:
+    com.vacationoptimizer: DEBUG
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+    org.springframework.web: WARN
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+firebase:
+  project-id: test-project
+  service-account-key: src/test/resources/test-service-account.json
+
+vacation-optimizer:
+  cache:
+    enabled: false
+  external-apis:
+    timeout: 1000
+    retry-attempts: 1

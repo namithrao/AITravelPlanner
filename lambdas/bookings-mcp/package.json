@@ -1,0 +1,36 @@
+{
+  "name": "vacation-optimizer-mcp",
+  "type": "module",
+  "version": "1.0.0",
+  "author": "Personal Vacation Optimizer Team",
+  "license": "MIT",
+  "description": "Personal Vacation Optimizer MCP Server - AI-powered vacation planning and optimization tools",
+  "engines": {
+    "node": ">=24.1.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "log4js": "^6.9.1"
+  },
+  "main": "index.js",
+  "keywords": [
+    "vacation",
+    "travel",
+    "optimization",
+    "ai",
+    "planning",
+    "mcp",
+    "personal"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vacation-optimizer/personal-vacation-optimizer.git"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "echo \"Tests not yet implemented\" && exit 0",
+    "lint": "echo \"Linting not yet configured\" && exit 0"
+  }
+}
